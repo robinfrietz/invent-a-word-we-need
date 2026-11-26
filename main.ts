@@ -18,6 +18,23 @@ if (written !== LINE) {
 if (written.length < 1 || written.length > 140) {
   throw new Error(`output length ${written.length} outside 1-140 chars`);
 }
+// Code-point length: count Unicode code points, not UTF-16 code units,
+// so astral characters (e.g. emoji) cannot slip past the 1-140 limit.
+const codePoints = [...written].length;
+if (codePoints < 1 || codePoints > 140) {
+  throw new Error(
+    `output code-point length ${codePoints} outside 1-140 code points`,
+  );
+}
+// Content must be more than whitespace alone.
+if (written.trim().length === 0) {
+  throw new Error(`output is whitespace-only`);
+}
+// Single-line entry: no line breaks anywhere, including no trailing
+// newline at end of file.
+if (/[\r\n]/.test(written)) {
+  throw new Error(`output must be a single line without line breaks`);
+}
 // Byte-level verification: re-read as a raw Buffer and compare bytes
 // against the UTF-8 encoding of the expected line, so no silent
 // encoding or newline mutation can slip past the string check above.
